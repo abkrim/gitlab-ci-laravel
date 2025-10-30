@@ -19,6 +19,7 @@ echo "Installing system packages..."
 
 dpkg-reconfigure -f noninteractive tzdata \
   && apt-get update \
+  && apt-get upgrade -y \
   && apt-get install -yq \
       apt-transport-https \
       apt-utils \
@@ -36,6 +37,9 @@ dpkg-reconfigure -f noninteractive tzdata \
       unzip \
       zip \
       zlib1g-dev \
+      && apt-get upgrade -y \
+      && apt-get autoremove -y \
+      && apt-get clean \
       && rm -rf /var/lib/apt/lists/*
 
 echo "System packages installed successfully!"

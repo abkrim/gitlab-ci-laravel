@@ -1,0 +1,67 @@
+name: Weekly Security Update Rebuild
+
+on:
+  schedule:
+    # Every Sunday at 2:00 AM UTC
+    - cron: '0 2 * * 0'
+  workflow_dispatch: # Allow manual trigger
+
+env:
+  REGISTRY: docker.io
+  IMAGE_NAME: abkrim/laravel-gitlab-ci
+
+jobs:
+  security-rebuild:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        variant: [default, alpine, fpm, chromium]
+        include:
+          - variant: default
+            dockerfile: php/8.3/Dockerfile
+            tag: 8.3
+          - variant: alpine
+            dockerfile: php/8.3/alpine/Dockerfile
+            tag: 8.3-alpine
+          - variant: fpm
+            dockerfile: php/8.3/fpm/Dockerfile
+            tag: 8.3-fpm
+          - variant: chromium
+            dockerfile: php/8.3/chromium/Dockerfile
+            tag: 8.3-chromium
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Log in to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+
+    - name: Generate build timestamp
+      id: timestamp
+      run: echo "date=$(date +'%Y%m%d')" >> $GITHUB_OUTPUT
+
+    - name: Build and push Docker image with security updates
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ${{ matrix.dockerfile }}
+        platforms: linux/amd64,linux/arm64
+        push: true
+        no-cache: true # Force rebuild to get latest security patches
+        tags: |
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}-${{ steps.timestamp.outputs.date }}
+          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        build-args: |
+          BUILD_DATE=${{ steps.timestamp.outputs.date }}
+          VCS_REF=${{ github.sha }}
+
+    - name: Image digest
+      run: echo "Image rebuilt with security updates on ${{ steps.timestamp.outputs.date }}"

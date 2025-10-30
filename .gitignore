@@ -4,4 +4,5 @@ php/8.0
 php/8.1
 scripts/verify-*.sh
 errors/
-
+.cursor/
+.claude/

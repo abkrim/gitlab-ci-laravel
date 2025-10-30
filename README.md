@@ -1,16 +1,16 @@
 # Laravel GitLab CI Docker Image (PHP 8.3)
 
-> **Important Note**: This repository is an independent fork of the original project [edbizarro/gitlab-ci-pipeline-php](https://github.com/edbizarro/gitlab-ci-pipeline-php). 
-> 
+> **Important Note**: This repository is an independent fork of the original project [edbizarro/gitlab-ci-pipeline-php](https://github.com/edbizarro/gitlab-ci-pipeline-php).
+>
 > **Credits and Acknowledgments**: All credit for the initial work belongs to [@edbizarro](https://github.com/edbizarro) and the contributors of the original project. This fork maintains respect and recognition for the original work.
 
 ## Docker Hub Repository
 
-**Repository**: [abkrim/laravel-gitlab-ci](https://hub.docker.com/repository/docker/abkrim/laravel-gitlab-ci/general)  
+**Repository**: [abkrim/laravel-gitlab-ci](https://hub.docker.com/repository/docker/abkrim/laravel-gitlab-ci/general)
 **GitHub**: [abkrim/gitlab-ci-laravel](https://github.com/abkrim/gitlab-ci-laravel)
 
-> **Status**: ✅ GitHub Actions configured and ready for automated builds  
-> **Last Update**: Mon Sep 8 20:15:00 CEST 2025  
+> **Status**: ✅ GitHub Actions configured and ready for automated builds
+> **Last Update**: Mon Sep 8 20:15:00 CEST 2025
 > **Repository**: Successfully migrated to gitlab-ci-laravel
 
 **Available Tags**:
@@ -37,6 +37,121 @@ Run Laravel tests with MySQL 8.0 and Redis running separately:
 ```bash
 docker run --rm -it -v "$PWD":/var/www/html -w /var/www/html abkrim/laravel-gitlab-ci:8.3 bash -lc 'composer install --no-interaction --prefer-dist && pnpm install && cp .env.example .env && php artisan key:generate && php artisan migrate --force && ./vendor/bin/pest -v'
 ```
+
+### GitLab CI/CD Usage (Recommended Setup)
+
+Below is a production-ready example focused on GitLab CI/CD (not local), with:
+- Composer and pnpm caches bound to the project workspace
+- MySQL/Redis services
+- DB readiness wait
+- Optional artifacts
+
+```yaml
+stages:
+  - test
+
+image: abkrim/laravel-gitlab-ci:8.3
+
+services:
+  - name: mysql:8.0
+    alias: mysql
+  - name: redis:7
+    alias: redis
+
+variables:
+  # Database defaults for tests
+  MYSQL_ROOT_PASSWORD: root
+  MYSQL_DATABASE: homestead
+  MYSQL_USER: homestead
+  MYSQL_PASSWORD: secret
+  DB_CONNECTION: mysql
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_DATABASE: homestead
+  DB_USERNAME: homestead
+  DB_PASSWORD: secret
+  # Redis
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  # Laravel app
+  APP_ENV: testing
+  # Optionally set APP_KEY in GitLab CI variables; otherwise we generate one
+
+cache:
+  key:
+    files:
+      - composer.lock
+      - pnpm-lock.yaml
+  paths:
+    - vendor/
+    - .composer-cache/
+    - .pnpm-store/
+  policy: pull-push
+
+test:
+  stage: test
+  script:
+    # Show tool versions (handy for logs)
+    - composer --version
+    - pnpm --version
+    # Install dependencies with local caches so GitLab can cache them
+    - export COMPOSER_CACHE_DIR=.composer-cache
+    - composer install --no-interaction --prefer-dist --no-progress --ansi
+    - pnpm install --frozen-lockfile --store-dir .pnpm-store
+    # App bootstrap
+    - cp .env.example .env
+    - php artisan key:generate --force
+    # Wait for MySQL service to be ready
+    - until mysql -hmysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1; do echo "Waiting for MySQL..."; sleep 3; done
+    # Run migrations and tests (Pest by default)
+    - php artisan migrate --force
+    - ./vendor/bin/pest -v
+  artifacts:
+    when: always
+    paths:
+      - storage/logs/
+```
+
+#### Optional: JUnit and coverage artifacts
+
+If you want to publish test reports and coverage to GitLab UI, you can add:
+
+```yaml
+test:
+  stage: test
+  variables:
+    XDEBUG_MODE: coverage
+    COMPOSER_CACHE_DIR: .composer-cache
+  script:
+    - composer --version
+    - pnpm --version
+    - composer install --no-interaction --prefer-dist --no-progress --ansi
+    - pnpm install --frozen-lockfile --store-dir .pnpm-store
+    - cp .env.example .env
+    - php artisan key:generate --force
+    - until mysql -hmysql -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1" >/dev/null 2>&1; do echo "Waiting for MySQL..."; sleep 3; done
+    - php artisan migrate --force
+    # Produce JUnit + Clover coverage (Pest)
+    - mkdir -p build
+    - ./vendor/bin/pest --ci --log-junit build/junit.xml --coverage-clover build/coverage.xml
+  artifacts:
+    when: always
+    paths:
+      - build/
+      - storage/logs/
+    reports:
+      junit: build/junit.xml
+      # Or use coverage_report for GitLab's Coverage visualization
+      # coverage_report:
+      #   coverage_format: cobertura
+      #   path: build/coverage.xml
+```
+
+Notes:
+- Replace Pest with PHPUnit if you prefer: `./vendor/bin/phpunit -v` (use `--log-junit` and `--coverage-clover` accordingly).
+- For Laravel Dusk, consider a Chromium-enabled image (e.g., `abkrim/laravel-gitlab-ci:8.3-chromium`, if published) or add a Selenium service. Configure `APP_URL` and ensure your app is served during the job.
+- If you rely on Redis in tests, set `CACHE_DRIVER=redis` and `QUEUE_CONNECTION=redis`.
+
 
 ### Docker Compose Example
 

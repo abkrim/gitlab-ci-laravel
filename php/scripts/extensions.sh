@@ -70,8 +70,11 @@ export runtimeDeps=" \
 
 
 apt-get update \
+  && apt-get upgrade -y \
   && apt-get install -yq $buildDeps \
   && apt-get install -yq $runtimeDeps \
+  && apt-get autoremove -y \
+  && apt-get clean \
   && rm -rf /var/lib/apt/lists/* \
   && docker-php-ext-install -j$(nproc) $extensions
 
@@ -151,22 +154,22 @@ else
   # Skip memcached on PHP 8.x to avoid missing runtime lib issues
 
   echo "Installing PECL extensions for PHP 8.x..."
-  
+
   # Install extensions one by one to avoid failures
   pecl channel-update pecl.php.net
-  
+
   # Install Redis
   pecl install redis && docker-php-ext-enable redis
-  
+
   # Install APCu
   pecl install apcu && docker-php-ext-enable apcu
-  
+
   # Install Imagick
   pecl install imagick && docker-php-ext-enable imagick
-  
+
   # Install Xdebug
   pecl install xdebug && docker-php-ext-enable xdebug
-  
+
   # Install AMQP (may fail, but continue)
   pecl install amqp && docker-php-ext-enable amqp || echo "AMQP installation failed, continuing..."
 fi
