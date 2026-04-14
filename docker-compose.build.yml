@@ -1,7 +1,51 @@
-version: '3.8'
-
 services:
-  # Default PHP 8.3 image
+  # ============================================================
+  # PHP 8.4 — current, default :latest is the 8.4 base CLI
+  # ============================================================
+  php84:
+    build:
+      context: .
+      dockerfile: php/8.4/Dockerfile
+    image: abkrim/laravel-gitlab-ci:8.4
+    tags:
+      - abkrim/laravel-gitlab-ci:8.4
+      - abkrim/laravel-gitlab-ci:latest
+
+  php84-alpine:
+    build:
+      context: .
+      dockerfile: php/8.4/alpine/Dockerfile
+    image: abkrim/laravel-gitlab-ci:8.4-alpine
+    tags:
+      - abkrim/laravel-gitlab-ci:8.4-alpine
+
+  php84-fpm:
+    build:
+      context: .
+      dockerfile: php/8.4/fpm/Dockerfile
+    image: abkrim/laravel-gitlab-ci:8.4-fpm
+    tags:
+      - abkrim/laravel-gitlab-ci:8.4-fpm
+
+  php84-fpm-min:
+    build:
+      context: .
+      dockerfile: php/8.4/fpm-min/Dockerfile
+    image: abkrim/laravel-gitlab-ci:8.4-fpm-min
+    tags:
+      - abkrim/laravel-gitlab-ci:8.4-fpm-min
+
+  php84-chromium:
+    build:
+      context: .
+      dockerfile: php/8.4/chromium/Dockerfile
+    image: abkrim/laravel-gitlab-ci:8.4-chromium
+    tags:
+      - abkrim/laravel-gitlab-ci:8.4-chromium
+
+  # ============================================================
+  # PHP 8.3 — kept for projects still on 8.3
+  # ============================================================
   php83:
     build:
       context: .
@@ -9,9 +53,7 @@ services:
     image: abkrim/laravel-gitlab-ci:8.3
     tags:
       - abkrim/laravel-gitlab-ci:8.3
-      - abkrim/laravel-gitlab-ci:latest
 
-  # Alpine variant
   php83-alpine:
     build:
       context: .
@@ -20,7 +62,6 @@ services:
     tags:
       - abkrim/laravel-gitlab-ci:8.3-alpine
 
-  # FPM variant
   php83-fpm:
     build:
       context: .
@@ -29,7 +70,6 @@ services:
     tags:
       - abkrim/laravel-gitlab-ci:8.3-fpm
 
-  # Minimal FPM variant (Laravel minimal runtime)
   php83-fpm-min:
     build:
       context: .
@@ -38,7 +78,6 @@ services:
     tags:
       - abkrim/laravel-gitlab-ci:8.3-fpm-min
 
-  # Chromium variant
   php83-chromium:
     build:
       context: .
