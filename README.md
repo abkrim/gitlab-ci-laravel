@@ -1,4 +1,4 @@
-# Laravel GitLab CI Docker Image (PHP 8.3)
+# Laravel GitLab CI Docker Image (PHP 8.4 / 8.3)
 
 > **Important Note**: This repository is an independent fork of the original project [edbizarro/gitlab-ci-pipeline-php](https://github.com/edbizarro/gitlab-ci-pipeline-php).
 >
@@ -9,24 +9,22 @@
 **Repository**: [abkrim/laravel-gitlab-ci](https://hub.docker.com/repository/docker/abkrim/laravel-gitlab-ci/general)
 **GitHub**: [abkrim/gitlab-ci-laravel](https://github.com/abkrim/gitlab-ci-laravel)
 
-> **Status**: ✅ GitHub Actions configured and ready for automated builds
-> **Last Update**: Mon Sep 8 20:15:00 CEST 2025
-> **Repository**: Successfully migrated to gitlab-ci-laravel
-
 **Available Tags**:
-- `abkrim/laravel-gitlab-ci:8.3` (also available as `latest`)
+- `abkrim/laravel-gitlab-ci:8.4` (also available as `latest`) — current
+- `abkrim/laravel-gitlab-ci:8.4-alpine`, `8.4-fpm`, `8.4-fpm-min`, `8.4-chromium`
+- `abkrim/laravel-gitlab-ci:8.3` and its variants — kept for projects still on 8.3
 - Multi-arch support: `linux/amd64` and `linux/arm64`
 
 ## Image Specifications
 
-- **Base**: `php:8.3` (Debian)
+- **Base**: `php:8.4` (Debian) — 8.3 images also available under `:8.3*` tags
 - **Package Manager**: pnpm (Node 22 via corepack)
 - **Included Tools**: Composer 2, Node 22 + pnpm, Redis, APCu, PDO MySQL, Imagick, Xdebug (coverage), git, jq, rsync, unzip, zip
 - **MySQL CLI**: Configured for local environment (no TLS) via `~/.my.cnf`
 
 ## Differences from Original Project
 
-This fork focuses on modern PHP versions and replaces Yarn with pnpm (Node 22 via corepack). Currently, PHP 8.3 is actively maintained, with plans to add more versions as needed. The original project included multiple PHP versions (7.3, 7.4, 8.0, 8.3) and used Yarn as the Node.js package manager.
+This fork focuses on modern PHP versions and replaces Yarn with pnpm (Node 22 via corepack). PHP 8.4 is the current default (aliased to `:latest`); PHP 8.3 is still built and security-patched on the weekly/monthly schedule. The original project included multiple PHP versions (7.3, 7.4, 8.0, 8.3) and used Yarn as the Node.js package manager.
 
 ## Usage
 
@@ -35,7 +33,7 @@ This fork focuses on modern PHP versions and replaces Yarn with pnpm (Node 22 vi
 Run Laravel tests with MySQL 8.0 and Redis running separately:
 
 ```bash
-docker run --rm -it -v "$PWD":/var/www/html -w /var/www/html abkrim/laravel-gitlab-ci:8.3 bash -lc 'composer install --no-interaction --prefer-dist && pnpm install && cp .env.example .env && php artisan key:generate && php artisan migrate --force && ./vendor/bin/pest -v'
+docker run --rm -it -v "$PWD":/var/www/html -w /var/www/html abkrim/laravel-gitlab-ci:8.4 bash -lc 'composer install --no-interaction --prefer-dist && pnpm install && cp .env.example .env && php artisan key:generate && php artisan migrate --force && ./vendor/bin/pest -v'
 ```
 
 ### GitLab CI/CD Usage (Recommended Setup)
@@ -50,7 +48,7 @@ Below is a production-ready example focused on GitLab CI/CD (not local), with:
 stages:
   - test
 
-image: abkrim/laravel-gitlab-ci:8.3
+image: abkrim/laravel-gitlab-ci:8.4
 
 services:
   - name: mysql:8.0
@@ -149,7 +147,7 @@ test:
 
 Notes:
 - Replace Pest with PHPUnit if you prefer: `./vendor/bin/phpunit -v` (use `--log-junit` and `--coverage-clover` accordingly).
-- For Laravel Dusk, consider a Chromium-enabled image (e.g., `abkrim/laravel-gitlab-ci:8.3-chromium`, if published) or add a Selenium service. Configure `APP_URL` and ensure your app is served during the job.
+- For Laravel Dusk, consider a Chromium-enabled image (e.g., `abkrim/laravel-gitlab-ci:8.4-chromium`, if published) or add a Selenium service. Configure `APP_URL` and ensure your app is served during the job.
 - If you rely on Redis in tests, set `CACHE_DRIVER=redis` and `QUEUE_CONNECTION=redis`.
 
 
@@ -169,7 +167,7 @@ services:
   redis:
     image: redis:7
   app:
-    image: abkrim/laravel-gitlab-ci:8.3
+    image: abkrim/laravel-gitlab-ci:8.4
     command: ["sleep","infinity"]
     volumes:
       - ./:/var/www/html
@@ -191,7 +189,7 @@ Example `.gitlab-ci.yml` for tests with pnpm + Pest:
 stages:
   - test
 
-image: abkrim/laravel-gitlab-ci:8.3
+image: abkrim/laravel-gitlab-ci:8.4
 
 services:
   - name: mysql:8.0
@@ -264,14 +262,19 @@ This repository is designed to work with Docker Hub's automated builds. The imag
 To build images locally for testing:
 
 ```bash
-# Build PHP 8.3 image
-docker build -t abkrim/laravel-gitlab-ci:8.3 -f php/8.3/Dockerfile .
+# Build PHP 8.4 default image
+docker build -t abkrim/laravel-gitlab-ci:8.4 -f php/8.4/Dockerfile .
 
 # Build Alpine variant
-docker build -t abkrim/laravel-gitlab-ci:8.3-alpine -f php/8.3/alpine/Dockerfile .
+docker build -t abkrim/laravel-gitlab-ci:8.4-alpine -f php/8.4/alpine/Dockerfile .
 
 # Build FPM variant
-docker build -t abkrim/laravel-gitlab-ci:8.3-fpm -f php/8.3/fpm/Dockerfile .
+docker build -t abkrim/laravel-gitlab-ci:8.4-fpm -f php/8.4/fpm/Dockerfile .
+
+# Or use the helper script: ./build.sh <variant> <tag>
+./build.sh default 8.4
+./build.sh fpm-min 8.4
+./build.sh chromium 8.3   # still works for the 8.3 tree
 ```
 
 ### Multi-arch Builds
@@ -279,6 +282,7 @@ docker build -t abkrim/laravel-gitlab-ci:8.3-fpm -f php/8.3/fpm/Dockerfile .
 For multi-architecture builds (AMD64 and ARM64):
 
 ```bash
-# Build and push multi-arch
-docker buildx build --platform linux/amd64,linux/arm64 -t abkrim/laravel-gitlab-ci:8.3 --push .
+# Build and push multi-arch (PHP 8.4 default)
+docker buildx build --platform linux/amd64,linux/arm64 \
+  -t abkrim/laravel-gitlab-ci:8.4 -f php/8.4/Dockerfile --push .
 ```
