@@ -14,21 +14,61 @@ jobs:
   monthly-full-rebuild:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        variant: [default, alpine, fpm, chromium]
         include:
+          # PHP 8.3 — kept for projects still on 8.3
           - variant: default
             dockerfile: php/8.3/Dockerfile
-            tag: 8.3
+            tag: '8.3'
+            php_base: 'php:8.3'
+            is_latest: false
           - variant: alpine
             dockerfile: php/8.3/alpine/Dockerfile
-            tag: 8.3-alpine
+            tag: '8.3-alpine'
+            php_base: 'php:8.3-alpine'
+            is_latest: false
           - variant: fpm
             dockerfile: php/8.3/fpm/Dockerfile
-            tag: 8.3-fpm
+            tag: '8.3-fpm'
+            php_base: 'php:8.3-fpm'
+            is_latest: false
+          - variant: fpm-min
+            dockerfile: php/8.3/fpm-min/Dockerfile
+            tag: '8.3-fpm-min'
+            php_base: 'php:8.3-fpm'
+            is_latest: false
           - variant: chromium
             dockerfile: php/8.3/chromium/Dockerfile
-            tag: 8.3-chromium
+            tag: '8.3-chromium'
+            php_base: 'php:8.3'
+            is_latest: false
+          # PHP 8.4 — current, default :latest is the 8.4 base CLI
+          - variant: default
+            dockerfile: php/8.4/Dockerfile
+            tag: '8.4'
+            php_base: 'php:8.4'
+            is_latest: true
+          - variant: alpine
+            dockerfile: php/8.4/alpine/Dockerfile
+            tag: '8.4-alpine'
+            php_base: 'php:8.4-alpine'
+            is_latest: false
+          - variant: fpm
+            dockerfile: php/8.4/fpm/Dockerfile
+            tag: '8.4-fpm'
+            php_base: 'php:8.4-fpm'
+            is_latest: false
+          - variant: fpm-min
+            dockerfile: php/8.4/fpm-min/Dockerfile
+            tag: '8.4-fpm-min'
+            php_base: 'php:8.4-fpm'
+            is_latest: false
+          - variant: chromium
+            dockerfile: php/8.4/chromium/Dockerfile
+            tag: '8.4-chromium'
+            php_base: 'php:8.4'
+            is_latest: false
 
     steps:
     - name: Checkout repository
@@ -46,13 +86,31 @@ jobs:
     - name: Generate build timestamp
       id: timestamp
       run: |
-        echo "date=$(date +'%Y%m%d')" >> $GITHUB_OUTPUT
-        echo "month=$(date +'%Y%m')" >> $GITHUB_OUTPUT
+        echo "date=$(date +'%Y%m%d')" >> "$GITHUB_OUTPUT"
+        echo "month=$(date +'%Y%m')" >> "$GITHUB_OUTPUT"
 
     - name: Pull latest base images
+      env:
+        PHP_BASE: ${{ matrix.php_base }}
       run: |
-        docker pull php:8.3 || true
+        docker pull "${PHP_BASE}" || true
         docker pull composer:2 || true
+
+    - name: Compute tags
+      id: tags
+      env:
+        IS_LATEST: ${{ matrix.is_latest }}
+        TAG: ${{ matrix.tag }}
+        MONTH: ${{ steps.timestamp.outputs.month }}
+        DATE: ${{ steps.timestamp.outputs.date }}
+      run: |
+        TAGS="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}"
+        TAGS="${TAGS},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}-${MONTH}"
+        TAGS="${TAGS},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}-${DATE}"
+        if [ "${IS_LATEST}" = "true" ]; then
+          TAGS="${TAGS},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+        fi
+        echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
 
     - name: Build and push Docker image with full updates
       uses: docker/build-push-action@v5
@@ -63,11 +121,7 @@ jobs:
         push: true
         no-cache: true # Force complete rebuild
         pull: true # Always pull latest base images
-        tags: |
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}-${{ steps.timestamp.outputs.month }}
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}-${{ steps.timestamp.outputs.date }}
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+        tags: ${{ steps.tags.outputs.tags }}
         build-args: |
           BUILD_DATE=${{ steps.timestamp.outputs.date }}
           VCS_REF=${{ github.sha }}

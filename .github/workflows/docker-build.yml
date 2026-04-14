@@ -15,21 +15,51 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        variant: [default, alpine, fpm, chromium]
         include:
+          # PHP 8.3 — kept for projects still on 8.3
           - variant: default
             dockerfile: php/8.3/Dockerfile
-            tag: 8.3
+            tag: '8.3'
+            is_latest: false
           - variant: alpine
             dockerfile: php/8.3/alpine/Dockerfile
-            tag: 8.3-alpine
+            tag: '8.3-alpine'
+            is_latest: false
           - variant: fpm
             dockerfile: php/8.3/fpm/Dockerfile
-            tag: 8.3-fpm
+            tag: '8.3-fpm'
+            is_latest: false
+          - variant: fpm-min
+            dockerfile: php/8.3/fpm-min/Dockerfile
+            tag: '8.3-fpm-min'
+            is_latest: false
           - variant: chromium
             dockerfile: php/8.3/chromium/Dockerfile
-            tag: 8.3-chromium
+            tag: '8.3-chromium'
+            is_latest: false
+          # PHP 8.4 — current, default :latest is the 8.4 base CLI
+          - variant: default
+            dockerfile: php/8.4/Dockerfile
+            tag: '8.4'
+            is_latest: true
+          - variant: alpine
+            dockerfile: php/8.4/alpine/Dockerfile
+            tag: '8.4-alpine'
+            is_latest: false
+          - variant: fpm
+            dockerfile: php/8.4/fpm/Dockerfile
+            tag: '8.4-fpm'
+            is_latest: false
+          - variant: fpm-min
+            dockerfile: php/8.4/fpm-min/Dockerfile
+            tag: '8.4-fpm-min'
+            is_latest: false
+          - variant: chromium
+            dockerfile: php/8.4/chromium/Dockerfile
+            tag: '8.4-chromium'
+            is_latest: false
 
     steps:
     - name: Checkout repository
@@ -45,6 +75,18 @@ jobs:
         username: ${{ secrets.DOCKER_USERNAME }}
         password: ${{ secrets.DOCKER_PASSWORD }}
 
+    - name: Compute tags
+      id: tags
+      env:
+        IS_LATEST: ${{ matrix.is_latest }}
+        TAG: ${{ matrix.tag }}
+      run: |
+        TAGS="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${TAG}"
+        if [ "${IS_LATEST}" = "true" ]; then
+          TAGS="${TAGS},${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest"
+        fi
+        echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
       with:
@@ -52,8 +94,6 @@ jobs:
         file: ${{ matrix.dockerfile }}
         platforms: linux/amd64,linux/arm64
         push: ${{ github.event_name != 'pull_request' }}
-        tags: |
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ matrix.tag }}
-          ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
-        cache-from: type=gha
-        cache-to: type=gha,mode=max
+        tags: ${{ steps.tags.outputs.tags }}
+        cache-from: type=gha,scope=${{ matrix.tag }}
+        cache-to: type=gha,mode=max,scope=${{ matrix.tag }}
