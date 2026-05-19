@@ -15,3 +15,11 @@ curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
   && DEBIAN_FRONTEND=noninteractive apt-get install -yq nodejs \
   && corepack enable \
   && corepack prepare pnpm@latest --activate
+
+# pnpm 10.10+ aborts install (ERR_PNPM_IGNORED_BUILDS) when dependencies
+# carry postinstall scripts that have not been explicitly approved via
+# `pnpm approve-builds`. For a CI image consumed by Laravel projects with
+# vetted lockfiles (esbuild, puppeteer, etc.) this breaking change blocks
+# CI globally. Restore the pre-10.10 behaviour by allowing all builds
+# image-wide via /etc/npmrc.
+echo "dangerously-allow-all-builds=true" > /etc/npmrc
