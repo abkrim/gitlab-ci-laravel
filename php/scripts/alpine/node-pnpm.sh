@@ -16,9 +16,3 @@ apk add --update --no-cache nodejs-current npm \
   && rm -rf /usr/share/man /var/cache/apk/* \
     /root/.npm /root/.node-gyp /root/.gnupg /usr/lib/node_modules/npm/man \
     /usr/lib/node_modules/npm/doc /usr/lib/node_modules/npm/html /usr/lib/node_modules/npm/scripts
-
-# pnpm 10.10+ aborts install (ERR_PNPM_IGNORED_BUILDS) when dependencies
-# carry postinstall scripts that have not been explicitly approved via
-# `pnpm approve-builds`. Restore the pre-10.10 behaviour image-wide via
-# /etc/npmrc so CI pipelines with vetted lockfiles keep working.
-echo "dangerously-allow-all-builds=true" > /etc/npmrc
