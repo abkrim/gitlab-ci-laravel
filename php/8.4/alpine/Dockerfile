@@ -5,9 +5,9 @@ ARG VCS_REF
 
 LABEL maintainer="Fork Maintainers" \
   PHP="8.4" \
-  NODE="22" \
+  NODE="lts" \
   org.label-schema.name="gitlab-ci-pipeline-php (fork)" \
-  org.label-schema.description=":coffee: PHP 8.4 Alpine image for build/test with pnpm and Node 22" \
+  org.label-schema.description=":coffee: PHP 8.4 Alpine image for build/test with pnpm and Node LTS" \
   org.label-schema.build-date=$BUILD_DATE \
   org.label-schema.schema-version="1.0" \
   org.label-schema.vcs-ref=$VCS_REF
