@@ -22,6 +22,7 @@ apk --update --no-cache add \
   libmemcached-dev \
   libpng-dev \
   libtool \
+  linux-headers \
   libxml2-dev \
   libxslt-dev \
   openldap-dev \
@@ -60,8 +61,8 @@ fi
 docker-php-ext-install -j "$(nproc)" gd
 
 if [[ "$PHP_VERSION" == 8.* ]]; then
-  pecl install xdebug \
-    && docker-php-ext-enable xdebug
+  pecl install xdebug
+  docker-php-ext-enable xdebug
 else
   git clone --depth 1 -b 3.0.2 "https://github.com/xdebug/xdebug" \
     && cd xdebug \
@@ -74,8 +75,8 @@ else
 fi
 
 if [[ "$PHP_VERSION" == 8.* ]]; then
-  pecl install redis \
-    && docker-php-ext-enable redis
+  pecl install redis
+  docker-php-ext-enable redis
 else
   docker-php-source extract \
       && curl -L -o /tmp/redis.tar.gz "https://github.com/phpredis/phpredis/archive/5.3.3.tar.gz" \
@@ -86,12 +87,12 @@ else
       && docker-php-source delete
 fi
 
-docker-php-source extract \
-    && apk add --no-cache --virtual .phpize-deps-configure $PHPIZE_DEPS \
-    && pecl install apcu \
-    && docker-php-ext-enable apcu \
-    && apk del .phpize-deps-configure \
-    && docker-php-source delete
+docker-php-source extract
+apk add --no-cache --virtual .phpize-deps-configure $PHPIZE_DEPS
+pecl install apcu
+docker-php-ext-enable apcu
+apk del .phpize-deps-configure
+docker-php-source delete
 
 if [[ "$PHP_VERSION" != 8.* ]]; then
   docker-php-source extract \
@@ -109,8 +110,8 @@ if [[ "$PHP_VERSION" != 8.* ]]; then
 fi
 
 if [[ "$PHP_VERSION" == 8.* ]]; then
-  pecl install amqp imagick mongodb \
-    && docker-php-ext-enable amqp imagick mongodb
+  pecl install amqp imagick mongodb
+  docker-php-ext-enable amqp imagick mongodb
 else
   #AMQP
   docker-php-source extract \
