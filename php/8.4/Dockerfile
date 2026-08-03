@@ -1,4 +1,4 @@
-FROM php:8.4
+FROM php:8.5
 
 ARG BUILD_DATE
 ARG VCS_REF

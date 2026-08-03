@@ -1,4 +1,4 @@
-FROM edbizarro/gitlab-ci-pipeline-php:7.3
+FROM edbizarro/gitlab-ci-pipeline-php:7.4
 
 ARG BUILD_DATE
 ARG VCS_REF

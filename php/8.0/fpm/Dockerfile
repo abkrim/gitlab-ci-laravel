@@ -1,4 +1,4 @@
-FROM php:8.0-fpm
+FROM php:8.5-fpm
 
 ARG BUILD_DATE
 ARG VCS_REF
