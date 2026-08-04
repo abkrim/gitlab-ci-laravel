@@ -1,3 +1,13 @@
+> # ⚠️ This repository has MOVED
+>
+> Development now lives at **<https://gitlab.castris.com/abkrim/gitlab-ci-pipeline-php>**.
+>
+> This repository is **archived and receives no further changes**. The content below is frozen at the state of 2026-08-03 and is kept for historical reference only — it documents PHP 8.4/8.3 and predates the PHP 8.5 matrix, the GitLab CI pipeline and every fix made since.
+>
+> The Docker images are still published to the same place: **[abkrim/laravel-gitlab-ci](https://hub.docker.com/r/abkrim/laravel-gitlab-ci)** on Docker Hub — they are now built and pushed by the GitLab pipeline instead of GitHub Actions.
+
+---
+
 # Laravel GitLab CI Docker Image (PHP 8.4 / 8.3)
 
 > **Important Note**: This repository is an independent fork of the original project [edbizarro/gitlab-ci-pipeline-php](https://github.com/edbizarro/gitlab-ci-pipeline-php).
